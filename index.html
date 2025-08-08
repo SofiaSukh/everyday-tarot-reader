@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<htl lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Tarot Reader</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      font-family: 'Georgia', serif;
+      color: #f0f0f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .stars { position: fixed; inset: 0; pointer-events: none; }
+    .star {
+      position: absolute;
+      width: 2px; height: 2px;
+      background: white; border-radius: 50%;
+      animation: twinkle 3s infinite;
+    }
+    @keyframes twinkle { 0%, 100% { opacity: .3 } 50% { opacity: 1 } }
+
+         .container {
+       text-align: center;
+       width: 100%;
+       max-width: 600px;
+       padding: 24px 20px 40px;
+       position: relative;
+       z-index: 10;
+       display: flex;
+       flex-direction: column;
+       align-items: center;
+       justify-content: center; /* center everything vertically */
+       gap: 16px;
+       min-height: 100vh;
+     }
+
+    h1 {
+      font-size: 3em; letter-spacing: 2px; margin-bottom: .1em;
+      background: linear-gradient(45deg, #ffd700, #ffed4e);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(255,215,0,.3);
+    }
+    .subtitle { font-size: 1.2em; color: #c0c0c0; font-style: italic; }
+
+         .card-area {
+       display: flex; flex-direction: column; align-items: center; justify-content: center;
+       gap: 16px;
+       flex: 1;
+     }
+
+         .card-wrapper {
+       width: 200px; height: 350px;
+       display: flex; align-items: center; justify-content: center;
+       perspective: 1200px; /* perspective lives on the parent */
+       position: relative;
+     }
+
+           .card {
+        width: 200px; height: 350px;
+        position: relative; /* keep it in normal flow to prevent layout jump */
+        transform-style: preserve-3d;
+        transition: transform .6s;
+        transform-origin: center center;
+        will-change: transform;
+        /* Force exact dimensions */
+        min-width: 200px;
+        min-height: 350px;
+        max-width: 200px;
+        max-height: 350px;
+      }
+    .card.flipped { transform: rotateY(180deg); }
+
+         .card-face {
+       position: absolute;
+       top: 0; left: 0; right: 0; bottom: 0;
+       backface-visibility: hidden; -webkit-backface-visibility: hidden;
+       border-radius: 15px;
+       display: flex; align-items: center; justify-content: center;
+       font-size: 1.1em;
+       box-shadow: 0 10px 30px rgba(0,0,0,.5);
+       width: 200px;
+       height: 350px;
+     }
+
+    .card-back {
+      background: linear-gradient(135deg, #2c1810 0%, #8b4513 50%, #2c1810 100%);
+      border: 3px solid #ffd700; position: relative; overflow: hidden;
+    }
+    .card-back::before {
+      content: '';
+      position: absolute; top: 50%; left: 50%; width: 120px; height: 120px;
+      background: radial-gradient(circle, #ffd700 0%, transparent 70%);
+      border-radius: 50%; transform: translate(-50%, -50%); opacity: .3;
+    }
+    .card-back-pattern { font-size: 4em; color: #ffd700; opacity: .8; }
+
+    .card-front {
+      background: linear-gradient(135deg, #f5f5dc 0%, #ffffff 100%);
+      color: #2c1810; padding: 20px; transform: rotateY(180deg);
+      flex-direction: column; text-align: center; border: 3px solid #8b4513;
+      display: flex; /* ensure vertical layout on front */
+    }
+
+    .card-name { font-size: 1.3em; font-weight: bold; margin-bottom: 15px; color: #8b4513; }
+    .card-symbol { font-size: 3em; margin: 15px 0; color: #2c1810; }
+    .card-meaning { font-size: .9em; line-height: 1.4; color: #4a4a4a; }
+
+    .draw-button {
+      background: linear-gradient(45deg, #8b4513, #d4af37);
+      border: none; padding: 15px 30px; border-radius: 30px; color: white;
+      font-size: 1.1em; cursor: pointer; transition: all .3s ease;
+      box-shadow: 0 5px 15px rgba(139,69,19,.4); letter-spacing: 1px; margin-top: 6px;
+      min-width: 260px; /* prevent width change from text swap */
+      white-space: nowrap;
+    }
+    .draw-button:hover { transform: translateY(-2px); box-shadow: 0 7px 20px rgba(139,69,19,.6); background: linear-gradient(45deg, #a0522d, #f4e971); }
+    .draw-button:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+         .reading {
+       background: rgba(0,0,0,.3);
+       border-radius: 15px; padding: 25px; border: 1px solid rgba(255,215,0,.3);
+       backdrop-filter: blur(10px);
+       width: 100%; max-width: 500px;
+       opacity: 0; visibility: hidden; transition: opacity .5s ease;
+       /* Reserve space to avoid reflow jump once shown */
+       min-height: 120px;
+       margin-top: 20px;
+     }
+    .reading h3 { color: #ffd700; margin-bottom: 15px; font-size: 1.4em; }
+    .reading p { line-height: 1.6; font-size: 1.05em; color: #e0e0e0; }
+    .reading.show { opacity: 1; visibility: visible; }
+
+         @media (max-width: 768px) {
+       h1 { font-size: 2.2em; }
+       .card-wrapper { width: 160px; height: 280px; }
+       .card { width: 160px; height: 280px; min-width: 160px; min-height: 280px; max-width: 160px; max-height: 280px; }
+       .card-face { width: 160px; height: 280px; }
+       .container { padding: 16px; }
+       .reading { max-width: 90%; }
+     }
+  </style>
+</head>
+<body>
+  <div class="stars" id="stars"></div>
+
+  <div class="container">
+    <h1>Daily Tarot Reading</h1>
+    <p class="subtitle">Discover what the universe has in store for you today</p>
+
+    <div class="card-area">
+      <div class="card-wrapper">
+        <div class="card" id="tarotCard">
+          <div class="card-face card-back">
+            <div class="card-back-pattern">✨</div>
+          </div>
+          <div class="card-face card-front" id="cardFront">
+            <div class="card-name" id="cardName"></div>
+            <div class="card-symbol" id="cardSymbol"></div>
+            <div class="card-meaning" id="cardMeaning"></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="draw-button" id="drawButton" onclick="drawCard()">Draw Your Daily Card</button>
+    </div>
+
+    <div class="reading" id="reading">
+      <h3>Today's Guidance</h3>
+      <p id="readingText"></p>
+    </div>
+  </div>
+
+  <script>
+    const tarotCards = [
+      { name: "The Fool", symbol: "🌟", meaning: "New beginnings, innocence, spontaneity", reading: "Today is perfect for starting something new or taking that leap of faith you've been considering. Trust your instincts and embrace the unknown with childlike wonder. The universe is supporting fresh starts and bold moves." },
+      { name: "The Magician", symbol: "🎭", meaning: "Manifestation, resourcefulness, power", reading: "You have all the tools you need to make things happen today. Focus your energy and intentions clearly. Your willpower is especially strong, making this an excellent day for important decisions and creative projects." },
+      { name: "The High Priestess", symbol: "🌙", meaning: "Intuition, sacred knowledge, divine feminine", reading: "Listen to your inner voice today. Your intuition is heightened and will guide you toward the right path. Pay attention to dreams, subtle signs, and gut feelings. Quiet contemplation will bring insights." },
+      { name: "The Empress", symbol: "🌺", meaning: "Fertility, femininity, beauty, nature", reading: "Today favors creativity, nurturing, and connecting with beauty around you. Focus on self-care and caring for others. Your natural magnetism is enhanced, making it a wonderful day for relationships and artistic endeavors." },
+      { name: "The Emperor", symbol: "👑", meaning: "Authority, structure, control, fatherhood", reading: "Take charge of your day with confidence and structure. Your leadership qualities are highlighted, making this ideal for organizing, planning, and taking control of situations that need your firm guidance." },
+      { name: "The Hierophant", symbol: "📿", meaning: "Spiritual wisdom, religious beliefs, conformity", reading: "Seek guidance from trusted mentors or traditional wisdom today. There's value in following established paths and connecting with your spiritual or moral foundations. Learning and teaching are emphasized." },
+      { name: "The Lovers", symbol: "💕", meaning: "Love, harmony, relationships, values alignment", reading: "Relationships and partnerships take center stage today. Whether romantic or platonic, focus on harmony and mutual understanding. Important choices about relationships or values may present themselves." },
+      { name: "The Chariot", symbol: "🏆", meaning: "Control, will power, success, determination", reading: "Your determination and focus will drive you toward success today. Stay disciplined and maintain control over opposing forces. Victory comes through persistence and keeping your emotions balanced with logic." },
+      { name: "Strength", symbol: "🦁", meaning: "Courage, patience, control, compassion", reading: "Today calls for inner strength and gentle courage. Handle challenges with patience and compassion rather than force. Your ability to remain calm and confident will help you overcome any obstacles gracefully." },
+      { name: "The Hermit", symbol: "🕯️", meaning: "Soul searching, introspection, inner guidance", reading: "Take time for solitude and reflection today. The answers you seek lie within. This is a day for self-discovery, meditation, and gaining wisdom through quiet introspection rather than external activity." },
+      { name: "Wheel of Fortune", symbol: "🎡", meaning: "Good luck, karma, life cycles, destiny", reading: "Change is in the air, and fortune favors you today. Be open to unexpected opportunities and trust that the universe is aligning things in your favor. What goes around comes around - positively." },
+      { name: "Justice", symbol: "⚖️", meaning: "Justice, fairness, truth, cause and effect", reading: "Truth and fairness are important themes today. Make decisions based on logic and moral principles. If you've been honest and fair in your dealings, expect positive outcomes. Balance is key." },
+      { name: "The Hanged Man", symbol: "🙃", meaning: "Suspension, restriction, letting go, sacrifice", reading: "Sometimes the best action is no action. Today may require patience and seeing things from a different perspective. Let go of the need to control and trust that this pause will bring valuable insights." },
+      { name: "Death", symbol: "🦋", meaning: "Endings, beginnings, change, transformation", reading: "Major transformation is occurring in your life. Don't fear the changes - they're necessary for growth. Something that no longer serves you is ending to make way for something better. Embrace renewal." },
+      { name: "Temperance", symbol: "🌊", meaning: "Balance, moderation, patience, purpose", reading: "Find your middle path today. Balance opposing forces in your life through patience and moderation. Harmony comes through blending different elements rather than choosing extremes. Go with the flow." },
+      { name: "The Devil", symbol: "⛓️", meaning: "Bondage, addiction, sexuality, materialism", reading: "Examine what might be holding you back today. Are there habits, thoughts, or situations that bind you? The chains are often self-imposed. Recognition of limitations is the first step toward freedom." },
+      { name: "The Tower", symbol: "⚡", meaning: "Sudden change, upheaval, chaos, revelation", reading: "Sudden insights or changes may shake up your day. Don't resist the upheaval - it's clearing away false foundations to make room for truth. Breakthroughs often come through breakdown." },
+      { name: "The Star", symbol: "⭐", meaning: "Hope, faith, purpose, renewal, spirituality", reading: "Hope and inspiration shine brightly today. Your optimism is justified, and your dreams are worth pursuing. This is a time of healing, renewed faith, and connection to your higher purpose. Wish upon a star." },
+      { name: "The Moon", symbol: "🌜", meaning: "Illusion, fear, anxiety, subconscious, intuition", reading: "Things may not be as they seem today. Trust your intuition over surface appearances. Pay attention to dreams and subconscious messages. Navigate uncertainty with patience and inner wisdom." },
+      { name: "The Sun", symbol: "☀️", meaning: "Optimism, fun, warmth, success, positivity", reading: "Joy and success shine on you today! Your natural enthusiasm and positive energy attract good things. It's a day for celebration, play, and sharing your light with others. Everything looks brighter." },
+      { name: "Judgement", symbol: "📯", meaning: "Judgement, rebirth, inner calling, absolution", reading: "You're being called to a higher purpose or new phase of life. Past experiences have prepared you for this moment. Listen to your inner calling and don't be afraid to answer. Resurrection and renewal await." },
+      { name: "The World", symbol: "🌍", meaning: "Completion, integration, accomplishment, travel", reading: "A cycle is completing successfully in your life. You've achieved something significant and gained wisdom along the way. Today brings a sense of wholeness and accomplishment. The world is your oyster." }
+    ];
+
+    let hasDrawnToday = false;
+
+    function createStars() {
+      const starsContainer = document.getElementById('stars');
+      for (let i = 0; i < 100; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.animationDelay = Math.random() * 3 + 's';
+        starsContainer.appendChild(star);
+      }
+    }
+
+    function drawCard() {
+      if (hasDrawnToday) return;
+
+      const button = document.getElementById('drawButton');
+      const card = document.getElementById('tarotCard');
+      const reading = document.getElementById('reading');
+
+      button.disabled = true;
+      button.textContent = 'Drawing...';
+
+      const randomCard = tarotCards[Math.floor(Math.random() * tarotCards.length)];
+
+      setTimeout(() => {
+        document.getElementById('cardName').textContent = randomCard.name;
+        document.getElementById('cardSymbol').textContent = randomCard.symbol;
+        document.getElementById('cardMeaning').textContent = randomCard.meaning;
+        document.getElementById('readingText').textContent = randomCard.reading;
+
+        card.classList.add('flipped');
+
+        setTimeout(() => {
+          reading.classList.add('show');
+        }, 300);
+
+        button.textContent = 'Card Drawn for Today';
+        hasDrawnToday = true;
+      }, 800);
+    }
+
+    createStars();
+  </script>
+</body>
+</html>
